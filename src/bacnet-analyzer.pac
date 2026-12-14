@@ -334,10 +334,21 @@ refine flow BACNET_Flow += {
                     goto end_of_service_tags;
                 }
                 service_tags__elem_ = new BACnet_Tag();
-                int t_service_tags__elem__size;
-                t_service_tags__elem__size = service_tags__elem_->Parse(t_service_tags__elem__dataptr, t_end_of_data, t_byteorder);
-                service_tags_->push_back(service_tags__elem_);
+                int t_service_tags__elem__size;function buffer_service_tags(data: const_bytes
+                try {
+                    t_service_tags__elem__size = service_tags__elem_->Parse(t_service_tags__elem__dataptr, t_end_of_data, t_byteorder);
+                }
+                catch ( ... ) {
+                    delete service_tags__elem_;
+                    for ( unsigned int j = 0; j < service_tags_->size(); ++j )
+                        delete (*service_tags_)[j];
+                    delete service_tags_;
+                    segmented_data_buffer.clear();
+                    throw;
+                }
                 
+		        service_tags_->push_back(service_tags__elem_);
+
                 t_service_tags__elem__dataptr += t_service_tags__elem__size;
                 BINPAC_ASSERT(t_service_tags__elem__dataptr <= t_end_of_data);
                 service_tags__elem_ = nullptr;
@@ -354,6 +365,11 @@ refine flow BACNET_Flow += {
 
     function buffer_service_tags(data: const_bytestring, more_follows: bool): const_bytestring
         %{
+
+            if ( segmented_data_buffer.size() + data.length() > 1048576 ) {
+                segmented_data_buffer.clear();
+            }
+            
             for(int i=0; i<data.length(); i++) {
                 segmented_data_buffer.push_back(data[i]);
             }
