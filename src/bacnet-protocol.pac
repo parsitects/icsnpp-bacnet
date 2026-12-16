@@ -750,7 +750,7 @@ type Error_PDU(is_orig: bool, choice_tag: uint8, bvlc_function: uint8) = record 
     invoke_id       : uint8;
     service_choice  : uint8 &enforce(service_choice <= CONFIRMED_SERVICE_CHOICE_MAX);
     error_class     : BACnet_Tag;
-    error_code      : BACnet_Tag;
+    error_code      : BACnet_Tag &enforce(error_code.tag_length > 0);
 } &let {
     pdu_type: uint8 = choice_tag >> 4;
     overview: bool = $context.flow.process_bacnet_apdu_header(is_orig, bvlc_function, pdu_type, service_choice, invoke_id, error_code.tag_data[0]);
@@ -903,3 +903,4 @@ type Extended_Tag_Length = record {
 ###################################################################################################
 ##################################  END OF APDU TAG PROCESSING  ###################################
 ###################################################################################################
+

@@ -100,6 +100,7 @@
     string get_string2(const_bytestring data);
 
     string parse_tag(uint8 tag_num, uint8 tag_class, const_bytestring data, uint32 tag_length, uint32 tag_length_a);
+    uint8 safe_byte(const_bytestring data, int idx);
 
     %}
 
@@ -295,6 +296,11 @@
         return str;
     }
 
+    // Helper function to prevent out-of-bounds accesses
+    uint8 safe_byte(const_bytestring data, int idx) { 
+        return (idx >= 0 && idx < data.length()) ? data[idx] : 0;    
+    }
+
     %}
 
 
@@ -366,7 +372,6 @@ refine flow BACNET_Flow += {
                 uint8 null_byte = 0x00;
                 segmented_data_buffer.push_back(null_byte);
             }
-
             return const_bytestring(segmented_data_buffer.data(), segmented_data_buffer.size());
         %}
 
@@ -493,8 +498,8 @@ refine flow BACNET_Flow += {
                     if ( ${tags[0].tag_length} == 4 )
                         device_identifier = {${tags[0].tag_data}};
                     
-                    uint8 max_apdu = ${tags[1].tag_data[0]};
-                    uint8 segmentation_supported = ${tags[2].tag_data[0]};
+                    uint8 max_apdu = safe_byte(${tags[1].tag_data}, 0);
+                    uint8 segmentation_supported = safe_byte(${tags[2].tag_data}, 0);
                     uint32 vendor_id = get_unsigned(${tags[3].tag_data});
                 
                     zeek::BifEvent::enqueue_bacnet_i_am(connection()->zeek_analyzer(),
@@ -678,7 +683,7 @@ refine flow BACNET_Flow += {
                             notification_class = get_unsigned(${tags[i].tag_data});
                             break;
                         case 5:
-                            priority = ${tags[i].tag_data[0]};
+                            priority = safe_byte(${tags[i].tag_data},0);
                             break;
                         case 6:
                             event_type = get_unsigned(${tags[i].tag_data});
@@ -687,10 +692,10 @@ refine flow BACNET_Flow += {
                             message_text = get_string(${tags[i].tag_data});
                             break;
                         case 8:
-                            notify_type = ${tags[i].tag_data[0]};
+                            notify_type = safe_byte(${tags[i].tag_data}, 0);
                             break;
                         case 9:
-                            ack_required = ${tags[i].tag_data[0]};
+                            ack_required = safe_byte(${tags[i].tag_data}, 0);
                             break;
                         case 10:
                             from_state = get_unsigned(${tags[i].tag_data});
@@ -1264,7 +1269,7 @@ refine flow BACNET_Flow += {
                             notification_class = get_unsigned(${tags[i].tag_data});
                             break;
                         case 5:
-                            priority = ${tags[i].tag_data[0]};
+                            priority = safe_byte(${tags[i].tag_data}, 0);
                             break;
                         case 6:
                             event_type = get_unsigned(${tags[i].tag_data});
@@ -1273,10 +1278,10 @@ refine flow BACNET_Flow += {
                             message_text = get_string(${tags[i].tag_data});
                             break;
                         case 8:
-                            notify_type = ${tags[i].tag_data[0]};
+                            notify_type = safe_byte(${tags[i].tag_data},0);
                             break;
                         case 9:
-                            ack_required = ${tags[i].tag_data[0]};
+                            ack_required = safe_byte(${tags[i].tag_data},0);
                             break;
                         case 10:
                             from_state = get_unsigned(${tags[i].tag_data});
@@ -1388,7 +1393,7 @@ refine flow BACNET_Flow += {
                     for ( uint32 i = 2; i < ${tags}->size(); ++i ){
                         switch(${tags[i].tag_num}){
                             case 2:
-                                issue_confirmed = ${tags[i].tag_data[0]};
+                                issue_confirmed = safe_byte(${tags[i].tag_data},0);
                                 break;
                             case 3:
                                 lifetime = get_unsigned(${tags[i].tag_data});
@@ -1824,7 +1829,7 @@ refine flow BACNET_Flow += {
                                 }
                                 break;
                             case 4:
-                                priority = ${tags[i].tag_data[0]};
+                                priority = safe_byte(${tags[i].tag_data},0);
                             default:
                                 break;
                         }
@@ -1906,7 +1911,7 @@ refine flow BACNET_Flow += {
                                 time_duration = UINT32_MAX;
                             break;
                         case 1:
-                            enable_disable = ${tags[i].tag_data[0]};
+                            enable_disable = safe_byte(${tags[i].tag_data},0);
                             break;
                         case 2:
                             password = get_string(${tags[i].tag_data});
@@ -2030,7 +2035,7 @@ refine flow BACNET_Flow += {
                 if ( ${tags} -> size() >= 1) 
                 {
                     string password = "";
-                    uint8 reinitialized_state = ${tags[0].tag_data[0]};
+                    uint8 reinitialized_state = safe_byte(${tags[0].tag_data},0);
 
                     if(${tags}->size() > 1)
                         password = get_string(${tags[1].tag_data});
@@ -2064,8 +2069,8 @@ refine flow BACNET_Flow += {
             {
                 if ( ${tags} -> size() >= 2 )
                 {
-                    uint8 vt_class = ${tags[0].tag_data[0]};
-                    uint8 local_vt_id = ${tags[1].tag_data[0]};
+                    uint8 vt_class = safe_byte(${tags[0].tag_data},0);
+                    uint8 local_vt_id = safe_byte(${tags[1].tag_data},0);
 
                     zeek::BifEvent::enqueue_bacnet_vt_open(connection()->zeek_analyzer(),
                                                         connection()->zeek_analyzer()->Conn(),
@@ -2093,7 +2098,7 @@ refine flow BACNET_Flow += {
             {
                 if ( ${tags} -> size() >= 1 )
                 {
-                    uint8 remote_vt_id = ${tags[0].tag_data[0]};
+                    uint8 remote_vt_id = safe_byte(${tags[0].tag_data},0);
                     zeek::BifEvent::enqueue_bacnet_vt_close(connection()->zeek_analyzer(),
                                                             connection()->zeek_analyzer()->Conn(),
                                                             is_orig,
@@ -2125,9 +2130,9 @@ refine flow BACNET_Flow += {
             {
                 if ( ${tags} -> size() >= 3 )
                 {
-                    uint8 vt_session_id = ${tags[0].tag_data[0]};
+                    uint8 vt_session_id = safe_byte(${tags[0].tag_data},0);
                     string vt_data = get_string(${tags[1].tag_data});
-                    uint8 vt_flag = ${tags[2].tag_data[0]};
+                    uint8 vt_flag = safe_byte(${tags[2].tag_data},0);
 
                     zeek::BifEvent::enqueue_bacnet_vt_data(connection()->zeek_analyzer(),
                                                         connection()->zeek_analyzer()->Conn(),
@@ -2214,7 +2219,7 @@ refine flow BACNET_Flow += {
 
                     uint32 requesting_id = get_unsigned(${tags[0].tag_data});
                     string requesting_source = get_string(${tags[1].tag_data});
-                    uint8 request = ${tags[2].tag_data[0]};
+                    uint8 request = safe_byte(${tags[2].tag_data},0);
 
                     if(${tags}->size() > 3)
                         object_identifier = {${tags[3].tag_data}};
@@ -2275,7 +2280,7 @@ refine flow BACNET_Flow += {
                         if ( ${tags[i].tag_data}.length() == 0 )
                             return true;
 
-                        issue_confirmed = ${tags[i].tag_data[0]};
+                        issue_confirmed = safe_byte(${tags[i].tag_data},0);
                         i += 1;
                     }
 
@@ -2747,7 +2752,7 @@ refine flow BACNET_Flow += {
             {
                 if ( ${tags} -> size() >= 1 )
                 {
-                    uint8 remote_session_identifier = ${tags[0].tag_data[0]};
+                    uint8 remote_session_identifier = safe_byte(${tags[0].tag_data},0);
                     zeek::BifEvent::enqueue_bacnet_vt_open_ack(connection()->zeek_analyzer(),
                                                             connection()->zeek_analyzer()->Conn(),
                                                             is_orig,
@@ -2777,7 +2782,7 @@ refine flow BACNET_Flow += {
             {
                 if ( ${tags} -> size() >= 2 )
                 {
-                    uint8 data_accepted = ${tags[0].tag_data[0]};
+                    uint8 data_accepted = safe_byte(${tags[0].tag_data},0);
                     uint32 accepted_count = UINT32_MAX;
                     if(data_accepted == 0){
                         accepted_count = get_unsigned(${tags[1].tag_data});
@@ -2842,7 +2847,7 @@ refine flow BACNET_Flow += {
                     x = i + 1;
                     if ( ${tags}->size() > x )
                     {
-                        result_flags = ${tags[i].tag_data[0]};
+                        result_flags = safe_byte(${tags[i].tag_data},0);
                         item_count = get_unsigned(${tags[i+1].tag_data});
                     }
 
@@ -2883,3 +2888,4 @@ refine flow BACNET_Flow += {
     ####################################### END OF COMPLEX ACKS #######################################
     ###################################################################################################
 };
+
