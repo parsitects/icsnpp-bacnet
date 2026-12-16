@@ -334,7 +334,7 @@ refine flow BACNET_Flow += {
                     goto end_of_service_tags;
                 }
                 service_tags__elem_ = new BACnet_Tag();
-                int t_service_tags__elem__size;function buffer_service_tags(data: const_bytes
+                int t_service_tags__elem__size;
                 try {
                     t_service_tags__elem__size = service_tags__elem_->Parse(t_service_tags__elem__dataptr, t_end_of_data, t_byteorder);
                 }
@@ -365,7 +365,7 @@ refine flow BACNET_Flow += {
 
     function buffer_service_tags(data: const_bytestring, more_follows: bool): const_bytestring
         %{
-
+            // Buffer limited to 1 Mb in size
             if ( segmented_data_buffer.size() + data.length() > 1048576 ) {
                 segmented_data_buffer.clear();
             }
