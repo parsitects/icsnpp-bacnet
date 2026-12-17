@@ -109,7 +109,7 @@ export {
     global log_policy_discovery: Log::PolicyHook;
     global log_policy_property: Log::PolicyHook;
     global log_policy_device_control: Log::PolicyHook;
-
+    option log_device_control_password: bool = F;
 }
 
 ## Defines BACnet Ports
@@ -826,7 +826,7 @@ event bacnet_reinitialize_device(c: connection,
     bacnet_device_control$invoke_id = invoke_id;
     bacnet_device_control$pdu_service = "reinitialize_device";
     bacnet_device_control$device_state = reinitialize_device_states[reinitialized_state];
-    bacnet_device_control$password = password;
+    bacnet_device_control$password = log_device_control_password ? password : "";
     
     Log::write(LOG_BACNET_DEVICE_CONTROL, bacnet_device_control);
 }
@@ -924,7 +924,7 @@ event bacnet_device_communication_control(c: connection,
     if( time_duration != UINT32_MAX )
         bacnet_device_control$time_duration = time_duration;
     bacnet_device_control$device_state = device_communication_control_states[enable_disable];
-    bacnet_device_control$password = password;
+    bacnet_device_control$password = log_device_control_password ? password : "";
 
     Log::write(LOG_BACNET_DEVICE_CONTROL, bacnet_device_control);
 }
